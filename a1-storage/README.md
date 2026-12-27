@@ -3,6 +3,8 @@
 Course: Big Data Methods and Tools, Practical Assignment No. 1.
 Variant: TODO (3 or 6, to be confirmed)
 
+Step-by-step working instructions (in Russian): [INSTRUCTIONS.md](INSTRUCTIONS.md)
+
 ## Layout
 
 ```
