@@ -1,7 +1,7 @@
 # A1: Distributed storage design (HDFS + MinIO), file formats, codecs, partitioning
 
 Course: Big Data Methods and Tools, Practical Assignment No. 1.
-Variant: TODO (3 or 6, to be confirmed)
+Variant: 3 (Yellow Taxi 2024, Jan-Dec; Q2 = `tip_amount`; Q3 = 13.05-19.05; 8,000 small files; compaction target 128 MB; research question: ZSTD levels 1/3/9). Team of two, group work approved by the instructor.
 
 Step-by-step working instructions (in Russian): [INSTRUCTIONS.md](INSTRUCTIONS.md)
 
