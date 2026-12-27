@@ -67,6 +67,13 @@ def path_size(spark, path):
     return cs.getLength(), cs.getFileCount()
 
 
+def path_summary(spark, path):
+    """Bytes, number of files and number of directories (the directory itself included)."""
+    jp, fs = _fs(spark, path)
+    cs = fs.getContentSummary(jp)
+    return dict(bytes=cs.getLength(), files=cs.getFileCount(), dirs=cs.getDirectoryCount())
+
+
 def path_exists(spark, path):
     jp, fs = _fs(spark, path)
     return bool(fs.exists(jp))
