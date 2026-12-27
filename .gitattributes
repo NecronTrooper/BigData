@@ -1,0 +1,10 @@
+# Normalise text files; on Windows core.autocrlf=true would otherwise turn
+# files that Docker reads inside Linux containers into CRLF (breaks env_file values).
+* text=auto
+a1-storage/config text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
+*.ipynb text eol=lf
+*.pdf binary
+*.png binary

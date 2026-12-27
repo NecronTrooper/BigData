@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editors / IDE
+.vscode/
+.idea/
+
+# AI tooling state (local to each person, may hold permissions and notes)
+.claude/
+.omc/
+
+# temp
+*.tmp
+*.log.tmp

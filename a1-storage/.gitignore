@@ -1,5 +1,35 @@
-# raw / generated data (large)
-data/
-# notebook checkpoints
+# ---- data (large, reproducible from notebook 01) ----
+# keep the folder itself so docker compose can mount it, ignore its content
+data/*
+!data/.gitkeep
+
+# ---- NOT ignored on purpose (these are deliverables) ----
+# results/        raw measurements (JSON/CSV/log) and PNG charts
+# notebooks/*.ipynb  (clear outputs before commit, see INSTRUCTIONS.md)
+# report.pdf, AI_DECLARATION.md, README.md, INSTRUCTIONS.md
+# docker-compose.yaml, config
+
+# ---- Docker image archives (docker save) ----
+*.tar
+*.tar.gz
+
+# ---- interrupted downloads ----
+*.part
+*.crdownload
+
+# ---- Jupyter / Python ----
 .ipynb_checkpoints/
 __pycache__/
+*.pyc
+.venv/
+venv/
+
+# ---- Spark local artefacts ----
+spark-warehouse/
+metastore_db/
+derby.log
+
+# ---- secrets (none used now; MinIO test credentials are in docker-compose.yaml) ----
+.env
+*.pem
+*.key
