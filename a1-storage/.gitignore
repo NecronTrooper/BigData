@@ -1,0 +1,5 @@
+# raw / generated data (large)
+data/
+# notebook checkpoints
+.ipynb_checkpoints/
+__pycache__/
