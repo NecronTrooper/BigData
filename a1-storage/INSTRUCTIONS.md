@@ -92,14 +92,17 @@ docker compose exec namenode hdfs dfsadmin -report
 
 ### 5.1 Блоки и реплики
 
+Вывод команд сохраняется в `/data-local` (= `./data` на хосте): из него скрипт строит таблицу блоков (раздел 5.3).
+
 ```bash
 docker compose exec namenode bash
 hdfs dfs -mkdir -p /raw
 hdfs dfs -put /data-local/one_month.csv /raw/
-hdfs fsck /raw/one_month.csv -files -blocks -locations
+hdfs fsck /raw/one_month.csv -files -blocks -locations | tee /data-local/fsck_64m.txt
 hdfs dfs -stat "%n size=%b blocksize=%o replication=%r" /raw/one_month.csv
 hdfs dfs -D dfs.blocksize=134217728 -put /data-local/one_month.csv /raw/one_month_128m.csv
-hdfs fsck /raw/one_month_128m.csv -files -blocks
+hdfs fsck /raw/one_month_128m.csv -files -blocks -locations | tee /data-local/fsck_128m.txt
+hdfs dfsadmin -report > /data-local/dfsadmin_report.txt      # IP DataNode -> имя узла для таблицы
 ```
 
 Записать для отчёта: число блоков при 64 и 128 МБ, совпадает ли оно с расчётом `ceil(размер / blocksize)`, на каких DataNode лежат реплики, почему последний блок меньше, почему блок HDFS намного больше блока обычной ФС.
@@ -107,27 +110,59 @@ hdfs fsck /raw/one_month_128m.csv -files -blocks
 ### 5.2 Отказ DataNode
 
 Время обнаружения: `T = 2 * 30 + 10 * 3 = 90 с` (настройки из `config`).
+`hdfs fsck /` считает **все** блоки кластера. Если ноутбук 01 уже записал данные, under-replicated будут все блоки, лежавшие на datanode2, и повторная репликация займёт дольше: это нормально, но в отчёте указать, сколько данных было в HDFS (`hdfs dfs -du -s -h /`).
+
+Терминал 1, внутри namenode:
 
 ```bash
-# внутри namenode: контрольная сумма до отказа
+# контрольная сумма до отказа
 hdfs dfs -cat /raw/one_month.csv | md5sum
-# лог состояния каждые 10 с (остановить Ctrl+C):
+# лог состояния каждые 10 с (остановить Ctrl+C). Обязательно tee -a: события из терминала 2 дописываются в тот же файл
+rm -f /data-local/failure_timeline.log
 while true; do date +%T; hdfs dfsadmin -report | grep -E "Live datanodes|Dead datanodes"; \
-  hdfs fsck / | grep -iE "under.replicated|over.replicated|missing"; sleep 10; done | tee /data-local/failure_timeline.log
+  hdfs fsck / | grep -iE "under.replicated|over.replicated|missing"; sleep 10; done | tee -a /data-local/failure_timeline.log
 ```
 
-В другом терминале на хосте:
+Терминал 2, на хосте (через минуту после старта лога). Строки `EVENT` пишутся часами контейнера в тот же лог, время запоминать не нужно:
 
 ```bash
-docker compose stop datanode2          # запомнить время
-# ждать ~90 с и дальше, пока under-replicated не станет 0
+docker compose stop datanode2
+docker compose exec namenode bash -c 'echo "EVENT datanode2 stopped $(date +%T)" >> /data-local/failure_timeline.log'
+# ждать: ~90 с до пометки "dead", затем пока under-replicated не станет 0
 docker compose exec namenode bash -c "hdfs dfs -cat /raw/one_month.csv | md5sum"   # сумма должна совпасть
-docker compose start datanode2         # вернуть узел; дальше смотреть over-replicated
+docker compose start datanode2
+docker compose exec namenode bash -c 'echo "EVENT datanode2 started $(date +%T)" >> /data-local/failure_timeline.log'
+# ждать, пока over-replicated не вернётся к 0, затем Ctrl+C в терминале 1
 ```
 
-Отдельно, пока узел остановлен: `hdfs dfs -setrep -w 3 /raw/one_month.csv`. Команда ожидаемо будет ждать и не завершится, потому что при двух живых узлах третью реплику разместить некуда. Прервать Ctrl+C и объяснить в отчёте.
+**`setrep -w 3`: отдельный опыт, после того как лог остановлен** (если запустить его во время записи лога, фактор 3 исказит under/over-replicated на графике):
 
-Лог `data/failure_timeline.log` скопировать в `results/` и построить график: узел остановлен, помечен мёртвым, появились under-replicated, репликация завершена, узел вернулся, over-replicated убраны.
+```bash
+docker compose stop datanode2
+# подождать ~90 с, пока узел станет dead (hdfs dfsadmin -report | grep Dead)
+docker compose exec namenode hdfs dfs -setrep -w 3 /raw/one_month_128m.csv
+# команда ждёт бесконечно: при двух живых узлах третью реплику разместить некуда. Через минуту Ctrl+C, вывод сохранить для отчёта
+docker compose exec namenode hdfs dfs -setrep 2 /raw/one_month_128m.csv     # вернуть фактор
+docker compose start datanode2
+```
+
+### 5.3 Таблица блоков и график отказа
+
+```bash
+docker compose exec spark python work/task1_hdfs.py
+```
+
+Скрипт (`notebooks/task1_hdfs.py`) читает `data/fsck_64m.txt`, `data/fsck_128m.txt`, `data/dfsadmin_report.txt`, `data/failure_timeline.log` и пишет в `results/`:
+
+| Файл | Что внутри |
+|---|---|
+| `hdfs_blocks.csv` | каждый блок: длина, число реплик, на каких DataNode |
+| `hdfs_blocks_summary.csv` | по файлу: блоков фактически против `ceil(размер / blocksize)`, последний блок, реплик на каждом DataNode |
+| `failure_timeline.csv` | каждый замер: секунды от остановки, живые/мёртвые узлы, under/over-replicated |
+| `failure_milestones.json` | через сколько секунд узел помечен мёртвым (теория 90 с), появились и исчезли under-replicated, узел вернулся, исчезли over-replicated |
+| `chart_failure_timeline.png` | график для отчёта |
+
+Точность моментов около 10 с (шаг лога). Скрипт проверен на тестовых файлах в формате вывода Hadoop 3.x, на настоящем выводе ещё не запускался. Если разбор что-то не найдёт, он об этом напишет; тогда прислать B файл из `data/`. Сами логи (`data/*.txt`, `data/*.log`) в git не идут. Нужное для отчёта уже лежит в `results/`; если нужен сырой лог, скопировать его в `results/`.
 
 ## 6. Ноутбуки 02-04
 

@@ -46,9 +46,13 @@ docker compose down -v     # same, plus any volumes
 ## Reproduction order
 
 1. `notebooks/01_prepare_data.ipynb`
-2. `notebooks/02_write_matrix.ipynb`
-3. `notebooks/03_queries_partitioning.ipynb`
-4. `notebooks/04_small_files.ipynb`
+2. Task 1 (HDFS blocks and DataNode failure): commands in [INSTRUCTIONS.md](INSTRUCTIONS.md), section 5, then
+   `docker compose exec spark python work/task1_hdfs.py` (block table and failure timeline chart in `results/`)
+3. `notebooks/02_write_matrix.ipynb` together with section 2 of `notebooks/03_queries_partitioning.ipynb`
+   (measure each written portion before it is dropped)
+4. `notebooks/03_queries_partitioning.ipynb`, sections 3-5 (Table 7, charts, Spark UI)
+5. `notebooks/04_small_files.ipynb`
+6. `notebooks/03_queries_partitioning.ipynb`, sections 6-8 (partitioning, ZSTD levels, 5V numbers)
 
 ## Problems and solutions
 
