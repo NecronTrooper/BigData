@@ -72,7 +72,7 @@ docker compose exec namenode hdfs dfsadmin -report
 | Jupyter Lab | http://localhost:8888 |
 | Spark UI | http://localhost:4040 (виден, пока выполняется задача) |
 
-Остановка: `docker compose down` (данные сохраняются), `docker compose down -v` (удалить всё).
+Пауза: `docker compose stop` и `docker compose start` (данные HDFS и MinIO сохраняются). **`docker compose down` удаляет контейнеры, а в compose нет volume для данных HDFS и MinIO, поэтому считайте, что данные при этом теряются.** Не делайте `down` между ноутбуками финального прогона.
 Любую ошибку запуска и её решение записывать в раздел «Problems and solutions» в README: он оценивается.
 
 ## 4. Ноутбук 01: подготовка данных

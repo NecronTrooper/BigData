@@ -4,6 +4,7 @@ Course: Big Data Methods and Tools, Practical Assignment No. 1.
 Variant: 3 (Yellow Taxi 2024, Jan-Dec; Q2 = `tip_amount`; Q3 = 13.05-19.05; 8,000 small files; compaction target 128 MB; research question: ZSTD levels 1/3/9). Team of two, group work approved by the instructor.
 
 Step-by-step working instructions (in Russian): [INSTRUCTIONS.md](INSTRUCTIONS.md)
+Submission checklist, current status and the order of the final run (in Russian): [RUNBOOK.md](RUNBOOK.md)
 
 ## Layout
 
@@ -36,8 +37,10 @@ Check in the NameNode UI (Datanodes tab) that all three DataNodes are live.
 ## Stop / reset
 
 ```bash
-docker compose down        # stop, keep volumes
-docker compose down -v     # stop and delete all data
+docker compose stop        # pause, HDFS and MinIO data are kept
+docker compose start       # resume
+docker compose down        # REMOVES the containers; the compose file has no volumes for HDFS/MinIO data, treat it as lost
+docker compose down -v     # same, plus any volumes
 ```
 
 ## Reproduction order
